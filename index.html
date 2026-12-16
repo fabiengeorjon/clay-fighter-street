@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CLAY FIGHTER — Chun-Li vs Blanka</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800;1,900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-wrap"></div>
+
+      <!-- Arcade HUD -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-top">
+          <!-- P1 Side -->
+          <div class="fighter-hud p1">
+            <div class="portrait-frame p1-frame">
+              <canvas id="portrait-p1" width="96" height="96"></canvas>
+            </div>
+            <div class="bars-col p1-col">
+              <div class="health-track p1-track">
+                <div id="p1-health-trail" class="health-trail"></div>
+                <div id="p1-health-fill" class="health-fill"></div>
+                <div class="health-ticks"></div>
+              </div>
+              <div class="nameplate-row p1-nameplate-row">
+                <div class="nameplate p1-nameplate">
+                  <span id="p1-name" class="fighter-name">CHUN-LI</span>
+                  <span class="player-tag p1-tag">1P</span>
+                </div>
+                <div id="p1-rounds" class="round-pips">
+                  <span class="pip"></span>
+                  <span class="pip"></span>
+                </div>
+              </div>
+              <div id="p1-combo" class="combo-display hidden"></div>
+            </div>
+          </div>
+
+          <!-- Center Timer -->
+          <div class="timer-shield">
+            <div class="timer-top-accent">
+              <span class="accent-left"></span>
+              <span class="accent-right"></span>
+            </div>
+            <div id="hud-timer" class="timer-digits">99</div>
+          </div>
+
+          <!-- P2 Side -->
+          <div class="fighter-hud p2">
+            <div class="bars-col p2-col">
+              <div class="health-track p2-track">
+                <div id="p2-health-trail" class="health-trail"></div>
+                <div id="p2-health-fill" class="health-fill"></div>
+                <div class="health-ticks"></div>
+              </div>
+              <div class="nameplate-row p2-nameplate-row">
+                <div id="p2-rounds" class="round-pips">
+                  <span class="pip"></span>
+                  <span class="pip"></span>
+                </div>
+                <div class="nameplate p2-nameplate">
+                  <span class="player-tag p2-tag">2P</span>
+                  <span id="p2-name" class="fighter-name">BLANKA</span>
+                </div>
+              </div>
+              <div id="p2-combo" class="combo-display p2-combo hidden"></div>
+            </div>
+            <div class="portrait-frame p2-frame">
+              <canvas id="portrait-p2" width="96" height="96"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Announcement -->
+        <div id="announcement" class="announcement hidden">ROUND 1</div>
+
+        <!-- Bottom Super Bars -->
+        <div class="hud-bottom">
+          <div class="super-block p1-super">
+            <div class="super-label-row">
+              <span class="super-label p1-super-label">SUPER</span>
+              <span id="p1-max" class="max-badge hidden">MAX</span>
+            </div>
+            <div class="super-track p1-super-track">
+              <div id="p1-super-fill" class="super-fill p1-super-fill"></div>
+              <div class="super-seg seg-1"></div>
+              <div class="super-seg seg-2"></div>
+            </div>
+          </div>
+
+          <div class="hud-controls-mini">
+            <button id="btn-moves" class="mini-btn" title="Move List & Controls (Tab)">MOVES</button>
+            <button id="btn-pause" class="mini-btn" title="Pause (Esc)">PAUSE</button>
+            <button id="btn-mute" class="mini-btn" title="Toggle Audio (M)">SFX ON</button>
+            <button id="btn-quality" class="mini-btn" title="Toggle Quality">HIGH</button>
+          </div>
+
+          <div class="super-block p2-super">
+            <div class="super-label-row p2-super-label-row">
+              <span id="p2-max" class="max-badge hidden">MAX</span>
+              <span class="super-label p2-super-label">SUPER</span>
+            </div>
+            <div class="super-track p2-super-track">
+              <div id="p2-super-fill" class="super-fill p2-super-fill"></div>
+              <div class="super-seg seg-1"></div>
+              <div class="super-seg seg-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Title / Mode Overlay -->
+      <div id="title-overlay" class="overlay">
+        <div class="title-card">
+          <div class="title-eyebrow">STOP-MOTION CLAY DIORAMA EDITION</div>
+          <h1 class="title-logo">CLAY FIGHTER</h1>
+          <div class="title-sub">CHUN-LI &nbsp;vs&nbsp; BLANKA</div>
+
+          <div class="mode-row">
+            <button id="start-1p" class="arcade-btn primary">1P vs CPU</button>
+            <button id="start-2p" class="arcade-btn">2P VERSUS</button>
+            <button id="start-demo" class="arcade-btn secondary">CPU DEMO</button>
+          </div>
+
+          <div class="options-row">
+            <label class="opt-group">
+              <span>1P FIGHTER</span>
+              <select id="select-p1">
+                <option value="chunli" selected>CHUN-LI</option>
+                <option value="blanka">BLANKA</option>
+              </select>
+            </label>
+            <label class="opt-group">
+              <span>CPU LEVEL</span>
+              <select id="select-diff">
+                <option value="easy">EASY</option>
+                <option value="normal" selected>NORMAL</option>
+                <option value="hard">HARD</option>
+              </select>
+            </label>
+            <label class="opt-group">
+              <span>CLAY MOTION</span>
+              <select id="select-stopmotion">
+                <option value="24" selected>24 FPS CLAY</option>
+                <option value="60">60 FPS SMOOTH</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="controls-preview">
+            <div><strong>P1:</strong> A/D Move · W Jump · S Crouch · Back=Block · <strong>F</strong> Punch · <strong>G</strong> Kick · <strong>H</strong> Special 1 · <strong>R</strong> Special 2 · <strong>T</strong> Projectile/Shock · <strong>Y</strong> SUPER</div>
+            <div><strong>P2:</strong> ←/→ Move · ↑ Jump · ↓ Crouch · <strong>J</strong> Punch · <strong>K</strong> Kick · <strong>L</strong> Special 1 · <strong>U</strong> Special 2 · <strong>I</strong> Shock/Proj · <strong>O</strong> SUPER</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause / Match End / Moves Modal -->
+      <div id="modal-overlay" class="overlay hidden">
+        <div class="modal-card">
+          <h2 id="modal-title" class="modal-title">PAUSED</h2>
+          <div id="modal-body" class="modal-body"></div>
+          <div id="modal-actions" class="mode-row"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
