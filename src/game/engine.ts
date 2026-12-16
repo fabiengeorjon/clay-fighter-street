@@ -565,6 +565,11 @@ export class FightEngine {
       defender.vx = dir * move.pushback * 5.2;
       attacker.superMeter = Math.min(attacker.maxSuper, attacker.superMeter + Math.floor(move.meterGain * 0.45));
       defender.superMeter = Math.min(defender.maxSuper, defender.superMeter + 8);
+      // Classic Blanka Ball recoil bounce off Chun-Li's guard shield (Frame 3!)
+      if (attacker.id === 'blanka' && attacker.state === 'special1') {
+        attacker.vx = -dir * 4.6;
+        attacker.vy = 5.6;
+      }
       this.hitstopTicks = Math.max(this.hitstopTicks, 4);
       this.events.push({ type: 'block', x: impactX, y: impactY, defender: defender.index });
       this.events.push({ type: 'sfx', sound: 'block' });

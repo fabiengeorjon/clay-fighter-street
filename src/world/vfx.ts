@@ -164,20 +164,24 @@ export class ClayVfxManager {
   }
 
   spawnDust(x: number, heavy: boolean) {
-    const count = heavy ? 10 : 5;
+    const count = heavy ? 16 : 6;
     for (let i = 0; i < count; i++) {
       const m = new THREE.Mesh(this.dustGeom, this.matDust);
-      m.position.set(x + (Math.random() - 0.5) * 0.7, 0.14, (Math.random() - 0.5) * 0.5);
-      const s = (heavy ? 1.25 : 0.75) * (0.6 + Math.random() * 0.6);
+      m.position.set(x + (Math.random() - 0.5) * (heavy ? 1.4 : 0.7), 0.16, (Math.random() - 0.5) * 0.65);
+      const s = (heavy ? 1.55 : 0.8) * (0.65 + Math.random() * 0.65);
       m.scale.setScalar(s);
       this.group.add(m);
       this.particles.push({
         mesh: m,
-        vel: new THREE.Vector3((Math.random() - 0.5) * 3.2, 0.8 + Math.random() * 1.6, (Math.random() - 0.5) * 1.4),
+        vel: new THREE.Vector3(
+          (Math.random() - 0.5) * (heavy ? 4.4 : 3.2),
+          0.9 + Math.random() * (heavy ? 2.1 : 1.5),
+          (Math.random() - 0.5) * 1.6
+        ),
         rotVel: new THREE.Vector3(2, 3, 2),
-        life: 0.38 + Math.random() * 0.2,
-        maxLife: 0.58,
-        gravity: -4.0,
+        life: 0.45 + Math.random() * 0.28,
+        maxLife: 0.73,
+        gravity: -3.2,
         scale0: s,
       });
     }

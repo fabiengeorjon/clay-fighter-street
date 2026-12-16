@@ -32,9 +32,9 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.42;
 
-const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 80);
-camera.position.set(0, 2.35, 9.8);
-camera.lookAt(0, 1.45, 0);
+const camera = new THREE.PerspectiveCamera(31, window.innerWidth / window.innerHeight, 0.1, 80);
+camera.position.set(0, 1.68, 7.6);
+camera.lookAt(0, 1.28, 0);
 
 const stage = createClayMarketStage(scene);
 const vfx = new ClayVfxManager(scene);
@@ -69,63 +69,20 @@ function rebuildRigs(id0: FighterId, id1: FighterId) {
   rigs = [buildRig(id0), buildRig(id1)];
   scene.add(rigs[0].root);
   scene.add(rigs[1].root);
-  renderPortraits(id0, id1);
+  updatePortraits(id0, id1);
 }
 
 /**
- * Renders live studio clay headshots of our actual 3D Chun-Li & Blanka rigs
- * into the arcade HUD portrait canvases!
+ * Sets the photorealistic stop-motion clay HUD portraits for P1 and P2.
  */
-function renderPortraits(id0: FighterId, id1: FighterId) {
-  const specs: Array<{ canvasId: string; id: FighterId; bg: number; facing: number }> = [
-    { canvasId: 'portrait-p1', id: id0, bg: 0x3b2a22, facing: 1 },
-    { canvasId: 'portrait-p2', id: id1, bg: 0x2d241c, facing: -1 },
-  ];
-
-  const pRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-  pRenderer.setSize(128, 128);
-  pRenderer.outputColorSpace = THREE.SRGBColorSpace;
-  pRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-  pRenderer.toneMappingExposure = 1.12;
-
-  for (const sp of specs) {
-    const pScene = new THREE.Scene();
-    pScene.background = new THREE.Color(sp.bg);
-    pScene.add(new THREE.HemisphereLight(0xffe9cc, 0x5c3a22, 1.2));
-    const kl = new THREE.DirectionalLight(0xffe0b2, 2.4);
-    kl.position.set(2 * sp.facing, 3, 3);
-    pScene.add(kl);
-
-    const rig = buildRig(sp.id);
-    pScene.add(rig.root);
-    const dummy = { ...engine.fighters[0], id: sp.id, x: 0, y: 0, facing: sp.facing as 1 | -1, state: 'idle' as const };
-    rig.updatePose(dummy, 0, 0);
-    // Turn 3/4 toward the portrait camera so the fighter's sculpted clay face is front-and-center!
-    rig.bodyGroup.rotation.y = sp.facing === 1 ? 0.42 : -0.42;
-
-    const pCam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-    if (sp.id === 'chunli') {
-      pCam.position.set(0.18 * sp.facing, 1.98, 1.55);
-      pCam.lookAt(0, 1.92, 0);
-    } else {
-      pCam.position.set(0.28 * sp.facing, 2.28, 2.35);
-      pCam.lookAt(0.05 * sp.facing, 2.15, 0.15);
-    }
-
-    pRenderer.render(pScene, pCam);
-    const targetCanvas = document.getElementById(sp.canvasId) as HTMLCanvasElement | null;
-    if (targetCanvas) {
-      const ctx = targetCanvas.getContext('2d');
-      if (ctx) {
-        ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
-        ctx.drawImage(pRenderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
-      }
-    }
-  }
-  pRenderer.dispose();
+function updatePortraits(id0: FighterId, id1: FighterId) {
+  const img1 = document.getElementById('portrait-p1') as HTMLImageElement | null;
+  const img2 = document.getElementById('portrait-p2') as HTMLImageElement | null;
+  if (img1) img1.src = id0 === 'chunli' ? './assets/portrait-chunli.jpg' : './assets/portrait-blanka.jpg';
+  if (img2) img2.src = id1 === 'chunli' ? './assets/portrait-chunli.jpg' : './assets/portrait-blanka.jpg';
 }
 
-renderPortraits(p1Char, p2Char);
+updatePortraits(p1Char, p2Char);
 
 // ==================== INPUT HANDLING ====================
 const keysDown = new Set<string>();
@@ -499,20 +456,15 @@ function animate(now: number) {
     rig.setHitFlash(f.flashTimer);
   }
 
-  // Update clay diorama stage & VFX
-  stage.update(paused ? 0 : dt, elapsed, engine.superDarkness, engine.superFocusX);
-  vfx.syncProjectiles(engine.projectiles, elapsed);
-  if (!paused) vfx.update(dt);
-
-  // Dynamic 2.5D Fighting Game Camera (tracks both fighters cleanly across any aspect ratio!)
+  // Dynamic 2.5D Fighting Game Camera (heroic close framing matched to reference video!)
   const f0 = engine.fighters[0];
   const f1 = engine.fighters[1];
   const aspect = Math.max(0.65, camera.aspect);
   const aspectZoom = aspect < 1.5 ? 1.55 / aspect : 1.0;
-  const midX = THREE.MathUtils.clamp((f0.x + f1.x) * 0.5, -4.6, 4.6);
+  const midX = THREE.MathUtils.clamp((f0.x + f1.x) * 0.5, -3.6, 3.6);
   const sep = Math.abs(f1.x - f0.x);
-  const desiredZ = THREE.MathUtils.clamp((7.6 + sep * 0.56) * aspectZoom, 8.2, 15.5);
-  const desiredY = 2.05 + Math.max(f0.y, f1.y) * 0.18;
+  const desiredZ = THREE.MathUtils.clamp((5.7 + sep * 0.46) * aspectZoom, 6.4, 11.8);
+  const desiredY = 1.62 + Math.max(f0.y, f1.y) * 0.18;
 
   camera.position.x = THREE.MathUtils.lerp(camera.position.x, midX, 0.14);
   camera.position.y = THREE.MathUtils.lerp(camera.position.y, desiredY, 0.14);
@@ -523,8 +475,13 @@ function animate(now: number) {
     camera.position.y += (Math.random() - 0.5) * engine.cameraShake * 0.25;
   }
 
-  camTarget.set(camera.position.x, 1.38 + Math.max(f0.y, f1.y) * 0.14, 0);
+  camTarget.set(camera.position.x, 1.24 + Math.max(f0.y, f1.y) * 0.14, 0);
   camera.lookAt(camTarget);
+
+  // Update clay diorama stage (with parallax) & VFX
+  stage.update(paused ? 0 : dt, elapsed, engine.superDarkness, engine.superFocusX, camera.position.x);
+  vfx.syncProjectiles(engine.projectiles, elapsed);
+  if (!paused) vfx.update(dt);
 
   postFx.render(elapsed, engine.superDarkness, highQuality);
 

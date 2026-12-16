@@ -297,37 +297,52 @@ export interface ClayMaterialOptions {
 
 /**
  * Creates a rich hand-sculpted plasticine clay material using a 512x512 tangent-space normal map,
- * warm sheen (subsurface-like edge softness), and mottled roughness.
+ * warm subsurface-like wrap sheen, and mottled roughness.
  */
 export function makeClayMaterial(opts: ClayMaterialOptions): THREE.MeshPhysicalMaterial {
   const { normalMap, roughnessMap, grainMap } = getClayTextures();
-  const nScale = opts.normalScale ?? (opts.bumpScale ? opts.bumpScale * 28 : 0.72);
-  return new THREE.MeshPhysicalMaterial({
+  const nScale = opts.normalScale ?? (opts.bumpScale ? opts.bumpScale * 28 : 0.92);
+  const mat = new THREE.MeshPhysicalMaterial({
     color: opts.color,
     map: opts.map ?? grainMap,
-    roughness: opts.roughness ?? 0.8,
-    metalness: opts.metalness ?? 0.02,
+    roughness: opts.roughness ?? 0.78,
+    metalness: opts.metalness ?? 0.01,
     normalMap,
     normalScale: new THREE.Vector2(nScale, nScale),
     roughnessMap,
-    sheen: opts.sheen ?? 0.42,
-    sheenRoughness: 0.72,
-    sheenColor: new THREE.Color(0xffe2bc),
-    clearcoat: opts.clearcoat ?? 0.06,
-    clearcoatRoughness: 0.58,
+    sheen: opts.sheen ?? 0.62,
+    sheenRoughness: 0.65,
+    sheenColor: new THREE.Color(0xffdfa8),
+    clearcoat: opts.clearcoat ?? 0.08,
+    clearcoatRoughness: 0.52,
     emissive: opts.emissive !== undefined ? new THREE.Color(opts.emissive) : new THREE.Color(0x000000),
     emissiveIntensity: opts.emissiveIntensity ?? 0,
   });
+
+  // Inject subtle warm plasticine subsurface wrap & cavity darkening for authentic stop-motion clay look!
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      `
+      // Warm subsurface bounce lift in mid-shadows (prevents harsh CG black shadows on clay)
+      vec3 clayLift = diffuseColor.rgb * vec3(0.14, 0.09, 0.05);
+      gl_FragColor.rgb += clayLift * (1.0 - clamp(dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)), 0.0, 1.0));
+      #include <dithering_fragment>
+      `
+    );
+  };
+
+  return mat;
 }
 
 /**
- * Displaces vertices smoothly along their normals so geometry looks hand-sculpted
- * out of organic clay rather than sterile geometric primitives.
+ * Displaces vertices with domain-warped hand-pinched clay lumps & organic ridges
+ * so character muscles, hair, and clothing look genuinely sculpted from plasticine.
  */
 export function sculptGeometry<T extends THREE.BufferGeometry>(
   geom: T,
-  amplitude = 0.03,
-  frequency = 3.2,
+  amplitude = 0.035,
+  frequency = 3.4,
   seed = 1.0
 ): T {
   const pos = geom.attributes.position;
@@ -343,12 +358,19 @@ export function sculptGeometry<T extends THREE.BufferGeometry>(
     v.fromBufferAttribute(pos, i);
     n.fromBufferAttribute(norm, i);
 
-    const p = v.clone().multiplyScalar(frequency);
-    const wave1 =
-      Math.sin(p.x + seed * 1.7) * Math.cos(p.y * 1.13 + seed * 2.3) * Math.sin(p.z * 0.91 + seed);
-    const wave2 =
-      Math.sin(p.x * 2.3 - p.z * 1.9 + seed * 3.1) * Math.cos(p.y * 2.1 + seed * 0.7) * 0.48;
-    const disp = (wave1 + wave2) * amplitude;
+    // Domain warp coordinates for organic hand-kneaded asymmetry
+    const px = v.x * frequency;
+    const py = v.y * frequency;
+    const pz = v.z * frequency;
+    const wx = px + Math.sin(py * 1.3 + seed) * 0.45;
+    const wy = py + Math.cos(pz * 1.4 - seed * 0.7) * 0.45;
+    const wz = pz + Math.sin(px * 1.2 + seed * 1.9) * 0.45;
+
+    const lump = Math.sin(wx + seed * 1.7) * Math.cos(wy * 1.13 + seed * 2.3) * Math.sin(wz * 0.91 + seed);
+    // Ridge/pinch crease octave (creates realistic sculpted finger dents & muscle folds!)
+    const ridge = 1.0 - Math.abs(Math.sin(wx * 2.1 - wz * 1.8 + seed * 3.1) * Math.cos(wy * 2.2 + seed * 0.7));
+    const micro = Math.sin(wx * 4.5 + wy * 3.8 - wz * 4.1) * 0.18;
+    const disp = (lump * 0.65 + (ridge - 0.5) * 0.48 + micro) * amplitude;
 
     v.addScaledVector(n, disp);
     pos.setXYZ(i, v.x, v.y, v.z);
@@ -361,21 +383,21 @@ export function sculptGeometry<T extends THREE.BufferGeometry>(
 
 export function makeClayBlob(
   radius: number,
-  detail = 16,
-  lumpAmp = 0.052,
-  freq = 3.8,
+  detail = 22,
+  lumpAmp = 0.068,
+  freq = 4.0,
   seed = 1
 ): THREE.SphereGeometry {
-  const g = new THREE.SphereGeometry(radius, detail, Math.max(10, Math.floor(detail * 0.78)));
+  const g = new THREE.SphereGeometry(radius, detail, Math.max(14, Math.floor(detail * 0.8)));
   return sculptGeometry(g, radius * lumpAmp, freq / Math.max(0.2, radius), seed);
 }
 
 export function makeClayCapsule(
   radius: number,
   length: number,
-  lumpAmp = 0.058,
+  lumpAmp = 0.072,
   seed = 1
 ): THREE.CapsuleGeometry {
-  const g = new THREE.CapsuleGeometry(radius, length, 8, 14);
-  return sculptGeometry(g, radius * lumpAmp, 3.4 / Math.max(0.2, radius), seed);
+  const g = new THREE.CapsuleGeometry(radius, length, 10, 18);
+  return sculptGeometry(g, radius * lumpAmp, 3.6 / Math.max(0.2, radius), seed);
 }
