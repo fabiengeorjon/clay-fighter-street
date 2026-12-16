@@ -1,13 +1,15 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import './styles.css';
 import { SoundEngine } from './audio/sound';
 import { FighterAI } from './game/ai';
-import { EMPTY_INPUT, FightEngine } from './game/engine';
+import { FightEngine } from './game/engine';
 import { FIXED_DT } from './game/moves';
 import { Difficulty, FighterId, GameMode, PlayerInput } from './game/types';
 import { createBlankaRig } from './world/fighters/blanka';
 import { createChunLiRig } from './world/fighters/chunLi';
 import { FighterRig } from './world/fighters/types';
+import { createPostFx } from './world/postfx';
 import { createClayMarketStage } from './world/stage';
 import { ClayVfxManager } from './world/vfx';
 
@@ -24,12 +26,19 @@ renderer.toneMappingExposure = 1.08;
 wrap.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
+
+// Miniature tabletop studio softbox environment map for rich clay shading & depth!
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.42;
+
 const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 80);
 camera.position.set(0, 2.35, 9.8);
 camera.lookAt(0, 1.45, 0);
 
 const stage = createClayMarketStage(scene);
 const vfx = new ClayVfxManager(scene);
+const postFx = createPostFx(renderer, scene, camera);
 const sound = new SoundEngine();
 
 // ==================== FIGHTERS & ENGINE ====================
@@ -517,7 +526,7 @@ function animate(now: number) {
   camTarget.set(camera.position.x, 1.38 + Math.max(f0.y, f1.y) * 0.14, 0);
   camera.lookAt(camTarget);
 
-  renderer.render(scene, camera);
+  postFx.render(elapsed, engine.superDarkness, highQuality);
 
   // Read-only state telemetry for verification
   (window as unknown as Record<string, unknown>).__CLAY_FIGHTER_STATE__ = {
@@ -539,6 +548,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  postFx.resize(window.innerWidth, window.innerHeight);
 });
 
 requestAnimationFrame(animate);

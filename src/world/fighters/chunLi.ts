@@ -150,14 +150,14 @@ export function createChunLiRig(): FighterRig {
   hairCap.scale.set(1.02, 0.96, 1.02);
   head.add(hairCap);
 
-  // Dual White Ox-Horn Buns + Flowing Clay Ribbons!
+  // Dual White Ox-Horn Buns + Flowing Curved Clay Ribbons!
   const ribbons: THREE.Group[] = [];
   for (const sx of [-1, 1]) {
-    const bun = registerMesh(new THREE.Mesh(makeClayBlob(0.135, 12, 0.06, 5, sx * 3), matWhite));
+    const bun = registerMesh(new THREE.Mesh(makeClayBlob(0.14, 14, 0.06, 5, sx * 3), matWhite));
     bun.position.set(sx * 0.23, 0.43, -0.04);
     head.add(bun);
 
-    const bunRing = registerMesh(new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 6, 12), matGold));
+    const bunRing = registerMesh(new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.025, 8, 16), matGold));
     bunRing.position.set(sx * 0.2, 0.41, -0.04);
     bunRing.rotation.y = Math.PI / 2;
     head.add(bunRing);
@@ -165,13 +165,26 @@ export function createChunLiRig(): FighterRig {
     const ribbonPivot = new THREE.Group();
     ribbonPivot.position.set(sx * 0.26, 0.37, -0.08);
     head.add(ribbonPivot);
-    const rib1 = registerMesh(
-      new THREE.Mesh(sculptGeometry(new THREE.BoxGeometry(0.06, 0.36, 0.025, 2, 4, 1), 0.012, 4, sx), matWhite)
-    );
-    rib1.position.set(sx * 0.04, -0.18, -0.06);
-    rib1.rotation.x = -0.35;
-    ribbonPivot.add(rib1);
+    // Two flowing sculpted clay ribbon tails per bun!
+    for (let r = 0; r < 2; r++) {
+      const rCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(sx * (0.07 + r * 0.04), -0.14, -0.09 - r * 0.05),
+        new THREE.Vector3(sx * (0.12 + r * 0.06), -0.32, -0.18 - r * 0.06),
+        new THREE.Vector3(sx * (0.06 + r * 0.08), -0.46, -0.28 - r * 0.04),
+      ]);
+      const rib = registerMesh(new THREE.Mesh(new THREE.TubeGeometry(rCurve, 10, 0.024, 6, false), matWhite));
+      ribbonPivot.add(rib);
+    }
     ribbons.push(ribbonPivot);
+  }
+
+  // Sculpted side bangs framing Chun-Li's face
+  for (const sx of [-1, 1]) {
+    const bang = registerMesh(new THREE.Mesh(makeClayCapsule(0.045, 0.14, 0.06, sx * 9), matHair));
+    bang.position.set(sx * 0.17, 0.29, 0.12);
+    bang.rotation.z = sx * 0.22;
+    head.add(bang);
   }
 
   // === ARMS (with puffed blue sleeves + spiked bracelets!) ===

@@ -126,25 +126,33 @@ export function createBlankaRig(): FighterRig {
     head.add(fang);
   }
 
-  // Wild sculpted fiery-orange clay mane locks swept back!
-  const maneLocks = [
-    { x: 0, y: 0.34, z: -0.04, rx: -0.55, rz: 0, s: 1.25 },
-    { x: -0.22, y: 0.3, z: -0.08, rx: -0.45, rz: 0.42, s: 1.15 },
-    { x: 0.22, y: 0.3, z: -0.08, rx: -0.45, rz: -0.42, s: 1.15 },
-    { x: -0.34, y: 0.18, z: -0.2, rx: -0.75, rz: 0.65, s: 1.1 },
-    { x: 0.34, y: 0.18, z: -0.2, rx: -0.75, rz: -0.65, s: 1.1 },
-    { x: 0, y: 0.26, z: -0.32, rx: -1.15, rz: 0.08, s: 1.35 },
-    { x: -0.24, y: 0.16, z: -0.42, rx: -1.35, rz: 0.35, s: 1.25 },
-    { x: 0.24, y: 0.16, z: -0.42, rx: -1.35, rz: -0.35, s: 1.25 },
-    { x: 0, y: 0.05, z: -0.54, rx: -1.55, rz: -0.05, s: 1.3 },
-  ];
-  for (let i = 0; i < maneLocks.length; i++) {
-    const ml = maneLocks[i];
-    const lockG = sculptGeometry(new THREE.ConeGeometry(0.18 * ml.s, 0.85 * ml.s, 8, 4), 0.045, 3.8, i * 1.9);
-    const lock = registerMesh(new THREE.Mesh(lockG, matMane));
-    lock.position.set(ml.x, ml.y, ml.z);
-    lock.rotation.set(ml.rx, 0, ml.rz);
+  // Wild sculpted fiery-orange clay mane — 22 flowing curved hand-rolled clay strands!
+  for (let i = 0; i < 22; i++) {
+    const row = Math.floor(i / 7);
+    const col = (i % 7) - 3;
+    const spreadX = col * 0.135;
+    const startY = 0.28 - row * 0.08 + Math.cos(col * 0.5) * 0.05;
+    const startZ = 0.14 - row * 0.16;
+    const wave = Math.sin(i * 1.7) * 0.12;
+    const len = 0.92 + (row === 0 ? 0.22 : 0.08) + (Math.abs(col) < 2 ? 0.15 : 0);
+
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(spreadX * 0.72, startY, startZ),
+      new THREE.Vector3(spreadX * 1.08 + wave * 0.4, startY + 0.28 - row * 0.05, startZ - len * 0.36),
+      new THREE.Vector3(spreadX * 1.28 - wave * 0.5, startY + 0.12 - row * 0.16, startZ - len * 0.76),
+      new THREE.Vector3(spreadX * 1.38 + wave * 0.6, startY - 0.18 - row * 0.22, startZ - len),
+    ]);
+    const tubeG = sculptGeometry(new THREE.TubeGeometry(curve, 10, 0.095 - row * 0.012, 7, false), 0.022, 5.0, i * 1.3);
+    const lock = registerMesh(new THREE.Mesh(tubeG, matMane));
     head.add(lock);
+  }
+
+  // Sculpted chunky clay trapezius / hunched neck muscle lumps
+  for (const sx of [-1, 1]) {
+    const trap = registerMesh(new THREE.Mesh(makeClayBlob(0.32, 12, 0.11, 3.8, sx * 6.2), matSkin));
+    trap.position.set(sx * 0.38, 1.05, -0.05);
+    trap.scale.set(1.15, 0.85, 1.1);
+    torso.add(trap);
   }
 
   // === HUGE MUSCULAR ARMS + ORANGE FUR TUFTS + CLAWED HANDS ===
